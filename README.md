@@ -77,6 +77,12 @@ The app includes its favicon, web manifest, social preview image, security heade
 
 For a clean production launch, use a separate Supabase production project and run all migrations in order. Keep the existing project as development/staging rather than resetting it in place. Migration `0016_remove_legacy_item_state.sql` removes the unused generic-MVP item state columns from the final schema.
 
+## Mobile playing view and Quick Chords
+
+Apply `supabase/migrations/0028_song_chord_sheets.sql` before deploying Quick Chords (or run `supabase db push` against the linked project). This creates a private, owner-only chord-sheet table; existing songs and logs are unchanged. Guests can save their own sheets too. Sheets are not included on public profiles or shared song pages.
+
+On phones, All Songs defaults to compact view with a separate saved view preference. Song options, practice time and history start collapsed. Quick Chords opens a full-screen reader with adjustable text size and tuning/capo reminders. Users can enter their own progressions or paste permitted notes, preview a “Keep Chords Only” cleanup, and undo it before saving. No external scraping is performed. Ultimate Guitar's terms prohibit scraping/reproducing their chord sheets; references continue to open the original source.
+
 ## Verification
 
 ```bash

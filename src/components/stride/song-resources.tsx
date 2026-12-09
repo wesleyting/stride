@@ -68,7 +68,7 @@ export function SongResources({ itemId, itemSlug, userId, initialResources, refe
     if (pendingMedia || selected || sharingCandidate || guestGateOpen || pastedLink) return;
     function onPaste(event: ClipboardEvent) {
       const target = event.target as HTMLElement | null;
-      if (target?.closest("input, textarea, [contenteditable='true'], [role='dialog']")) return;
+      if (target?.closest("input, textarea, [contenteditable='true'], dialog, [role='dialog']")) return;
       const file = Array.from(event.clipboardData?.items ?? []).find((item) => item.kind === "file" && acceptedTypes.has(item.type))?.getAsFile() ?? undefined;
       if (file) {
         event.preventDefault();

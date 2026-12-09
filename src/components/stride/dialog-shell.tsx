@@ -18,7 +18,7 @@ export function DialogShell({
   title: string;
   description?: string;
   children: React.ReactNode;
-  size?: "md" | "lg" | "xl";
+  size?: "md" | "lg" | "xl" | "full";
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const backdropPointerDown = useRef(false);
@@ -68,7 +68,7 @@ export function DialogShell({
       className="dialog-shell fixed inset-0 z-50 m-0 h-full w-full max-w-none border-0 bg-transparent p-0 text-stone-950 backdrop:bg-stone-950/35"
     >
       <div
-        className="flex min-h-full items-center justify-center p-2 sm:p-6"
+        className={size === "full" ? "flex min-h-full items-center justify-center" : "flex min-h-full items-center justify-center p-2 sm:p-6"}
         onPointerDown={(event) => {
           backdropPointerDown.current = event.target === event.currentTarget;
         }}
@@ -82,13 +82,14 @@ export function DialogShell({
         <section
           onClick={(event) => event.stopPropagation()}
           className={cn(
-            "dialog-panel flex max-h-[calc(100dvh-1rem)] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-stone-200 sm:max-h-[calc(100dvh-3rem)]",
+            "dialog-panel flex w-full flex-col overflow-hidden bg-white shadow-2xl ring-1 ring-stone-200",
+            size === "full" ? "h-dvh max-h-dvh" : "max-h-[calc(100dvh-1rem)] rounded-2xl sm:max-h-[calc(100dvh-3rem)]",
             size === "md" && "max-w-xl",
             size === "lg" && "max-w-3xl",
             size === "xl" && "max-w-5xl",
           )}
         >
-          <header className="flex items-start justify-between gap-4 border-b border-stone-200 px-4 py-3 sm:px-6 sm:py-4">
+          <header className="flex shrink-0 items-start justify-between gap-4 border-b border-stone-200 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6 sm:py-4">
             <div className="min-w-0">
               <h2
                 id={titleId}
@@ -117,7 +118,7 @@ export function DialogShell({
               <X aria-hidden="true" />
             </button>
           </header>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6">
             {children}
           </div>
         </section>

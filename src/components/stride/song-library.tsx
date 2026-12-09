@@ -7,6 +7,7 @@ import { moveSongAction, setSongFolderOrderAction } from "@/app/actions";
 import { ArrangeSong } from "@/components/stride/arrange-song";
 import { CustomSelect } from "@/components/ui/custom-select";
 import { RenameFolderButton } from "@/components/stride/rename-folder-button";
+import { MobileSongSection } from "@/components/stride/mobile-song-section";
 import { CreateItemModal } from "@/components/stride/create-item-modal";
 import { DeleteItemModal } from "@/components/stride/delete-item-modal";
 import { DifficultyControl } from "@/components/stride/difficulty-control";
@@ -18,11 +19,26 @@ import { useToast } from "@/components/stride/toast-provider";
 import { beginRouteNavigation } from "@/lib/route-loading";
 import { startDragAutoScroll } from "@/lib/drag-auto-scroll";
 import { scheduleNewSongScroll } from "@/lib/new-song-scroll";
+import { resolveLibraryDensity } from "@/lib/library-density";
 import { installPointerLibraryDrag } from "@/lib/pointer-library-drag";
 import { referenceSourceLabel, titleCaseSongName, type ItemRecord, type SongFolderRecord } from "@/lib/stride";
 
 const libraryDensityStorageKey = "stride:song-library-density";
-let inMemoryDensity = "detailed";
+let inMemoryDensity = "";
+let inMemoryMobileDensity = "";
+
+function readDensity() {
+  const mobile = window.matchMedia("(max-width: 767px)").matches;
+  const key = mobile ? `${libraryDensityStorageKey}:mobile` : libraryDensityStorageKey;
+  return resolveLibraryDensity(readStoredIds(key, mobile ? inMemoryMobileDensity : inMemoryDensity), mobile);
+}
+
+function subscribeToDensity(onChange: () => void) {
+  const unsubscribe = subscribeToLibraryView(onChange);
+  const media = window.matchMedia("(max-width: 767px)");
+  media.addEventListener("change", onChange);
+  return () => { unsubscribe(); media.removeEventListener("change", onChange); };
+}
 
 const collapsedFoldersStorageKey = "stride:song-library-collapsed-folders";
 const shownHiddenStorageKey = "stride:song-library-shown-hidden";
@@ -31,8 +47,10 @@ let inMemoryCollapsedFolders = "[]";
 let inMemoryShownHidden = "[]";
 
 function changeDensity(value: "compact" | "detailed") {
-  inMemoryDensity = value;
-  try { window.localStorage.setItem(libraryDensityStorageKey, value); } catch { /* Keep the choice for this visit. */ }
+  const mobile = window.matchMedia("(max-width: 767px)").matches;
+  if (mobile) inMemoryMobileDensity = value;
+  else inMemoryDensity = value;
+  try { window.localStorage.setItem(mobile ? `${libraryDensityStorageKey}:mobile` : libraryDensityStorageKey, value); } catch { /* Keep the choice for this visit. */ }
   window.dispatchEvent(new Event(songLibraryViewChangeEvent));
 }
 
@@ -89,7 +107,7 @@ function saveStoredIds(key: string, ids: Set<string>) {
 
 export function SongLibrary({ songs, folders, foldersReady, referencesBySong = {}, addedSongSlug, isGuest = false, defaultSongPublic = false, defaultTuning = "standard" }: { songs: ItemRecord[]; folders: SongFolderRecord[]; foldersReady: boolean; referencesBySong?: Record<string, string[]>; addedSongSlug?: string; isGuest?: boolean; defaultSongPublic?: boolean; defaultTuning?: string }) {
   const router = useRouter();
-  const density = useSyncExternalStore(subscribeToLibraryView, () => readStoredIds(libraryDensityStorageKey, inMemoryDensity), () => "detailed");
+  const density = useSyncExternalStore(subscribeToDensity, readDensity, () => "compact");
   const compact = density === "compact";
   const { showToast } = useToast();
   const [pending, startTransition] = useTransition();
@@ -255,7 +273,7 @@ export function SongLibrary({ songs, folders, foldersReady, referencesBySong = {
   }
 
   return <div ref={libraryRef} className="min-w-0">
-    <div className="mt-6 grid gap-2 lg:grid-cols-[minmax(14rem,1fr)_10rem_auto]"><label className="relative block"><span className="sr-only">Search songs, folders, or links</span><Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-stone-400" aria-hidden="true" /><input data-shortcut-search aria-keyshortcuts="/" value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Escape") { if (query) setQuery(""); else event.currentTarget.blur(); } }} placeholder="Search songs, folders, or links…" className="h-10 w-full rounded-lg border border-stone-300 bg-white pr-10 pl-9 text-sm shadow-sm transition hover:border-stone-400 focus:border-stone-500 focus:ring-2 focus:ring-stone-500/20" />{query ? <button type="button" onClick={() => setQuery("")} title="Clear search" aria-label="Clear song search" className="absolute top-1/2 right-2 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-stone-400 hover:bg-stone-100 hover:text-stone-800 focus-visible:ring-2 focus-visible:ring-stone-500"><X className="size-4" aria-hidden="true" /></button> : <kbd className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded border border-stone-200 bg-stone-50 px-1.5 py-0.5 font-sans text-[0.6875rem] text-stone-400 sm:block">/</kbd>}</label><CustomSelect value={difficulty} onValueChange={setDifficulty} ariaLabel="Filter by difficulty" options={[{ value: "all", label: "Any difficulty" }, { value: "unset", label: "Not set" }, ...Array.from({ length: 10 }, (_, index) => (index + 1) / 2).map((value) => ({ value: String(value), label: `${value} star${value === 1 ? "" : "s"}` }))]} /><button type="button" aria-pressed={pinnedOnly} onClick={() => setPinnedOnly((current) => !current)} className={`h-10 cursor-pointer rounded-lg border px-3 text-sm font-medium transition focus-visible:ring-2 focus-visible:ring-stone-500 ${pinnedOnly ? "border-stone-900 bg-stone-900 text-white" : "border-stone-300 bg-white text-stone-700 hover:bg-stone-50"}`}>Pinned only</button></div>
+    <div className="mt-6 grid gap-2 lg:grid-cols-[minmax(14rem,1fr)_auto]"><label className="relative block"><span className="sr-only">Search songs, folders, or links</span><Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-stone-400" aria-hidden="true" /><input data-shortcut-search aria-keyshortcuts="/" value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Escape") { if (query) setQuery(""); else event.currentTarget.blur(); } }} placeholder="Search songs, folders, or links…" className="h-10 w-full rounded-lg border border-stone-300 bg-white pr-10 pl-9 text-sm shadow-sm transition hover:border-stone-400 focus:border-stone-500 focus:ring-2 focus:ring-stone-500/20" />{query ? <button type="button" onClick={() => setQuery("")} title="Clear search" aria-label="Clear song search" className="absolute top-1/2 right-2 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-stone-400 hover:bg-stone-100 hover:text-stone-800 focus-visible:ring-2 focus-visible:ring-stone-500"><X className="size-4" aria-hidden="true" /></button> : <kbd className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded border border-stone-200 bg-stone-50 px-1.5 py-0.5 font-sans text-[0.6875rem] text-stone-400 sm:block">/</kbd>}</label><MobileSongSection title={difficulty !== "all" || pinnedOnly ? "Filters · Active" : "Filters"}><div className="grid grid-cols-2 gap-2 lg:grid-cols-[10rem_auto]"><CustomSelect value={difficulty} onValueChange={setDifficulty} ariaLabel="Filter by difficulty" options={[{ value: "all", label: "Any difficulty" }, { value: "unset", label: "Not set" }, ...Array.from({ length: 10 }, (_, index) => (index + 1) / 2).map((value) => ({ value: String(value), label: `${value} star${value === 1 ? "" : "s"}` }))]} /><button type="button" aria-pressed={pinnedOnly} onClick={() => setPinnedOnly((current) => !current)} className={`h-10 cursor-pointer rounded-lg border px-3 text-sm font-medium transition focus-visible:ring-2 focus-visible:ring-stone-500 ${pinnedOnly ? "border-stone-900 bg-stone-900 text-white" : "border-stone-300 bg-white text-stone-700 hover:bg-stone-50"}`}>Pinned only</button></div></MobileSongSection></div>
     {hasFilters ? <div className="mt-3 flex min-h-8 items-center justify-between gap-3 px-1"><p aria-live="polite" className="text-xs text-stone-500"><span className="font-semibold text-stone-700">{filtered.length}</span> of {layoutSongs.length} {layoutSongs.length === 1 ? "song" : "songs"}</p><button type="button" onClick={() => { setQuery(""); setDifficulty("all"); setPinnedOnly(false); }} className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold text-stone-600 hover:bg-stone-100 hover:text-stone-950 focus-visible:ring-2 focus-visible:ring-stone-500"><X className="size-3.5" aria-hidden="true" />Clear Filters</button></div> : null}
     {!foldersReady ? <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">Run migration <code>0022_song_folders_and_optional_difficulty.sql</code> to enable folders and optional difficulty.</p> : null}
     <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
@@ -301,7 +319,7 @@ type SongRowProps = { compact?: boolean; songs: ItemRecord[]; song: ItemRecord; 
 function SongRow({ compact = false, songs, song, folders, referenceUrls, justAdded = false, highlighted = false, dragged, dropPosition, onDragStart, onDragEnd, onDragOver, onDrop, onOpen }: SongRowProps) {
   const name = titleCaseSongName(song.name);
   return <article data-song-slug={song.slug} draggable onDragStart={(event) => { if ((event.target as HTMLElement).closest("button, [data-song-controls]")) { event.preventDefault(); return; } onDragStart(event); }} onDragEnd={onDragEnd} onDragOver={onDragOver} onDrop={onDrop} onClick={onOpen} onKeyDown={(event) => { if (event.target !== event.currentTarget) return; if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onOpen(); } }} role="link" tabIndex={0} aria-label={`Open ${name}`} className={`group grid cursor-pointer ${compact ? "min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md border border-transparent px-3" : "min-h-18 gap-3 rounded-xl border px-4 py-3 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-center"} transition-[margin,background-color,border-color,box-shadow] duration-200 hover:border-stone-300 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-stone-500 ${compact ? song.is_hidden ? "bg-stone-50/80 hover:bg-stone-100" : "hover:bg-stone-50" : song.is_hidden ? "border-stone-200 bg-stone-50/80 hover:bg-stone-100/80" : "border-stone-200 bg-white hover:bg-stone-50"} ${highlighted ? "border-stone-500 ring-2 ring-stone-300" : ""} ${dragged ? "border-stone-300 bg-stone-100 shadow-none [&>*]:invisible" : ""} ${dropPosition === "before" ? compact ? "mt-12" : "mt-20" : dropPosition === "after" ? compact ? "mb-12" : "mb-20" : ""}`}>
-    <h3 className={`flex min-w-0 items-center gap-2 truncate text-sm font-semibold ${song.is_hidden ? "text-stone-700" : "text-stone-950"}`}><span className="truncate">{name}</span>{!compact ? <ReferenceShortcuts urls={referenceUrls} /> : null}{justAdded ? <span className="shrink-0 rounded-full bg-stone-900 px-2 py-0.5 text-[0.625rem] font-semibold uppercase tracking-wide text-white">Just Added</span> : null}</h3>
+    <h3 className={`flex min-w-0 items-center gap-2 truncate text-sm font-semibold ${song.is_hidden ? "text-stone-700" : "text-stone-950"}`}><span className="truncate">{name}</span><ReferenceShortcuts urls={referenceUrls} />{justAdded ? <span className="shrink-0 rounded-full bg-stone-900 px-2 py-0.5 text-[0.625rem] font-semibold uppercase tracking-wide text-white">Just Added</span> : null}</h3>
     {!compact ? <><div data-song-controls onClick={(event) => event.stopPropagation()} onPointerDown={(event) => event.stopPropagation()}><DifficultyControl itemId={song.id} itemSlug={song.slug} activitySlug="guitar" value={song.difficulty} /></div>
     <div data-song-controls onClick={(event) => event.stopPropagation()} onPointerDown={(event) => event.stopPropagation()} className="flex flex-wrap items-center justify-end gap-1"><ArrangeSong song={song} songs={songs} folders={folders} /><SongVisibilityButton itemId={song.id} itemName={name} hidden={song.is_hidden} /><FavoriteButton itemId={song.id} initialFavorite={song.is_favorite} compact /><EditItemModal itemId={song.id} itemSlug={song.slug} activitySlug="guitar" itemName={name} difficulty={song.difficulty} youtubeUrl={song.youtube_url} referenceUrls={referenceUrls} tuning={song.tuning} capo={song.capo} folderId={song.folder_id} folders={folders} /><DeleteItemModal itemId={song.id} activitySlug="guitar" itemName={name} /></div></> : <div data-song-controls onClick={(event) => event.stopPropagation()} onPointerDown={(event) => event.stopPropagation()}><SongVisibilityButton itemId={song.id} itemName={name} hidden={song.is_hidden} /></div>}
   </article>;
