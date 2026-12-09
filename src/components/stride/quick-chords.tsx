@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { ChevronRight, Music2, Pencil, Minus, Plus } from "lucide-react";
 import { saveChordSheet } from "@/app/chord-actions";
 import { extractChordSheet } from "@/lib/chord-sheet";
+import { ChordTiles } from "@/components/stride/chord-tiles";
 import { DialogShell } from "@/components/stride/dialog-shell";
 import { SongSetup } from "@/components/stride/song-setup";
 import { useToast } from "@/components/stride/toast-provider";
@@ -19,7 +20,7 @@ export function QuickChords({ itemId, name, initialContent, ready, tuning, capo 
   const [discardPrompt, setDiscardPrompt] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [beforeExtract, setBeforeExtract] = useState<string | null>(null);
-  const [fontSize, setFontSize] = useState(24);
+  const [fontSize, setFontSize] = useState(28);
   const [pending, startTransition] = useTransition();
   const saving = useRef(false);
   const { showToast } = useToast();
@@ -61,12 +62,12 @@ export function QuickChords({ itemId, name, initialContent, ready, tuning, capo 
       <ChevronRight className="size-4 shrink-0 text-stone-400" aria-hidden="true" />
     </button>
     <DialogShell open={open} onOpenChange={(value) => { if (!value) close(); }} title={name} description="Quick Chords · Only you" size="full">
-      <div className="mx-auto grid w-full max-w-3xl gap-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="mx-auto grid w-full max-w-3xl gap-4">
+        <div className="sticky -top-5 z-10 -mx-1 flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 bg-white px-1 py-2">
           <SongSetup tuning={tuning} capo={capo} />
           {!editing ? <div className="flex items-center gap-1">
             <button type="button" aria-label="Smaller chords" disabled={fontSize <= 18} onClick={() => setFontSize((size) => size - 2)} className={buttonVariants({ variant: "ghost", size: "icon" })}><Minus aria-hidden="true" /></button>
-            <button type="button" aria-label="Larger chords" disabled={fontSize >= 36} onClick={() => setFontSize((size) => size + 2)} className={buttonVariants({ variant: "ghost", size: "icon" })}><Plus aria-hidden="true" /></button>
+            <button type="button" aria-label="Larger chords" disabled={fontSize >= 44} onClick={() => setFontSize((size) => size + 2)} className={buttonVariants({ variant: "ghost", size: "icon" })}><Plus aria-hidden="true" /></button>
             <button type="button" disabled={!ready} onClick={() => setEditing(true)} className={buttonVariants({ variant: "outline", size: "sm" })}><Pencil aria-hidden="true" />Edit</button>
           </div> : null}
         </div>
@@ -81,7 +82,7 @@ export function QuickChords({ itemId, name, initialContent, ready, tuning, capo 
             <div className="flex flex-wrap gap-2"><button type="button" disabled={pending || !ready || !draft.trim()} onClick={() => { const extracted = extractChordSheet(draft); if (!extracted) { setError("No chord lines found. You can still edit your sheet by hand."); return; } setBeforeExtract(draft); setDraft(extracted); setError(null); }} className={buttonVariants({ variant: "ghost", size: "sm" })}>Keep Chords Only</button>{beforeExtract !== null ? <button type="button" disabled={pending} onClick={() => { setDraft(beforeExtract); setBeforeExtract(null); }} className={buttonVariants({ variant: "ghost", size: "sm" })}>Undo</button> : null}</div>
             <button type="submit" disabled={pending || !ready || !dirty} className={buttonVariants()}>{pending ? "Saving…" : "Save Chords"}</button>
           </div>
-        </form> : saved ? <pre className="whitespace-pre-wrap break-words font-mono font-medium leading-[2] text-stone-900" style={{ fontSize }}>{saved}</pre> : <p className="text-sm text-stone-500">No chords yet. Tap Edit to add your progression.</p>}
+        </form> : saved ? <ChordTiles content={saved} fontSize={fontSize} /> : <p className="text-sm text-stone-500">No chords yet. Tap Edit to add your progression.</p>}
       </div>
     </DialogShell>
   </>;
