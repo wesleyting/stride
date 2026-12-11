@@ -65,7 +65,7 @@ export function DialogShell({
         event.preventDefault();
         onOpenChange(false);
       }}
-      className="dialog-shell fixed inset-0 z-50 m-0 h-full w-full max-w-none border-0 bg-transparent p-0 text-stone-950 backdrop:bg-stone-950/35"
+      className="dialog-shell fixed inset-0 z-50 m-0 h-full max-h-none w-full max-w-none border-0 bg-transparent p-0 text-stone-950 backdrop:bg-stone-950/35"
     >
       <div
         className={size === "full" ? "flex min-h-full items-center justify-center" : "flex min-h-full items-center justify-center p-2 sm:p-6"}
